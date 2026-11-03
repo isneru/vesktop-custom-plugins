@@ -1,35 +1,36 @@
 import { mkdirSync, readFileSync, watch } from "fs";
 import { join } from "path";
 
-// Written by the flake's headset-mute daemon: "1" muted, "0" unmuted, absent when
-// it is not polling (no call, headset off or unplugged).
+// Written in place by the flake's headset-mute daemon: "1" muted, "0" unmuted,
+// "-" unknown (headset off or dongle unplugged).
 const DIR = join(process.env.XDG_RUNTIME_DIR || "/tmp", "headset-mute");
 const FILE = join(DIR, "state");
 
 type State = boolean | null;
 
-function read(): State {
+// undefined is a torn read of the file mid-rewrite, which is skipped.
+function read(): State | undefined {
     try {
         const v = readFileSync(FILE, "utf8").trim();
-        return v === "1" ? true : v === "0" ? false : null;
+        return v === "1" ? true : v === "0" ? false : v === "-" ? null : undefined;
     } catch {
         return null;
     }
 }
 
-let current = read();
+let current = read() ?? null;
 let waiters: (() => void)[] = [];
 
 function changed() {
     const next = read();
-    if (next === current) return;
+    if (next === undefined || next === current) return;
     current = next;
     for (const wake of waiters.splice(0)) wake();
 }
 
 try {
     mkdirSync(DIR, { recursive: true });
-    // The daemon replaces the file by rename, so watch the directory, not the inode.
+    // Watch the directory so the file can appear after Vesktop starts.
     watch(DIR, (_, name) => {
         if (name === "state") changed();
     });
