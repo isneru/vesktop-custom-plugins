@@ -5,6 +5,7 @@ Personal Vencord userplugins for Vesktop. Plugins are loaded via a NixOS flake c
 ## Plugins
 
 - **bypass-dnd** — Show desktop notifications even when Discord status is "Do Not Disturb"
+- **headset-mute** — Mirror the headset's hardware mic mute button into Discord's self mute, from the state a flake daemon writes to `$XDG_RUNTIME_DIR/headset-mute/state`
 - **markdown-preview** — Render .md and .mdx file attachments as inline GFM previews
 - **notch-voice** — Publish voice call and speaking state to `~/.local/state/quickshell/discord.json` for the notch shell's bare mode bar
 - **vim-nav** — Vim keys outside the message box: `j`/`k`/`d`/`u`/`gg`/`G` scroll, `J`/`K` next/previous channel, `H`/`L` previous/next server, `i` focuses the message box (`Esc` leaves it), `f` shows numbered hints on everything clickable
