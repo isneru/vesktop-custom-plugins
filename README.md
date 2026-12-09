@@ -5,6 +5,7 @@ Personal Vencord userplugins for Vesktop. Plugins are loaded via a NixOS flake c
 ## Plugins
 
 - **bypass-dnd** — Show desktop notifications even when Discord status is "Do Not Disturb"
+- **favorite-gifs** — Save the favourite GIFs' URLs to `~/.cache/phone-stickers/favourites`, one per line, for the phone's WhatsApp sticker packs
 - **headset-mute** — Mirror the headset's hardware mic mute button into Discord's self mute, from the state a flake daemon writes to `$XDG_RUNTIME_DIR/headset-mute/state`
 - **markdown-preview** — Render .md and .mdx file attachments as inline GFM previews
 - **notch-voice** — Publish voice call and speaking state to `~/.local/state/quickshell/discord.json` for the notch shell's bare mode bar
