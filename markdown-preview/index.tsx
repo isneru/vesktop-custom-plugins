@@ -132,7 +132,7 @@ function HtmlFrame({ html }: { html: string }) {
                 const background = [root, doc.body]
                     .map(el => getComputedStyle(el).backgroundColor)
                     .find(color => color !== "rgba(0, 0, 0, 0)");
-                if (background) e.currentTarget.style.background = background;
+                if (background) e.currentTarget.style.backgroundColor = background;
                 if (root.scrollHeight <= MAX_HTML_HEIGHT)
                     setHeight(Math.ceil(root.getBoundingClientRect().height) || MAX_HTML_HEIGHT);
             }}
