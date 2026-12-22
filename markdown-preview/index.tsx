@@ -1,7 +1,8 @@
 import { addMessageAccessory, removeMessageAccessory } from "@api/MessageAccessories";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { disableStyle, enableStyle } from "@api/Styles";
 import definePlugin from "@utils/types";
-import { React } from "@webpack/common";
+import { React, Tooltip } from "@webpack/common";
 import style from "./markdown-preview.css?managed";
 
 declare module "./marked.min.js" {
@@ -55,6 +56,57 @@ const MAX_HTML_SIZE = 1024 * 1024;
 const MAX_HTML_HEIGHT = 480;
 
 const isHtml = (filename: string) => /\.html?$/i.test(filename);
+const hasToggle = (filename: string) => /\.(md|html)$/.test(filename);
+const canPreview = (filename: string, size: number) =>
+    isHtml(filename) ? size <= MAX_HTML_SIZE : /\.mdx?$/.test(filename) && size <= MAX_SIZE;
+
+const openPreviews = new Set<string>();
+const listeners = new Set<() => void>();
+const previewKey = (url: string) => new URL(url).pathname;
+
+function togglePreview(key: string) {
+    if (!openPreviews.delete(key)) openPreviews.add(key);
+    listeners.forEach(listener => listener());
+}
+
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+}
+
+const useIsOpen = (key: string) => React.useSyncExternalStore(subscribe, () => openPreviews.has(key));
+
+const PreviewToggle = ErrorBoundary.wrap(({ url }: { url: string }) => {
+    const key = previewKey(url);
+    const isOpen = useIsOpen(key);
+    const label = isOpen ? "Hide preview" : "Show preview";
+
+    return (
+        <Tooltip text={label}>
+            {props => (
+                <button
+                    {...props}
+                    type="button"
+                    className="md-preview-toggle"
+                    aria-label={label}
+                    aria-pressed={isOpen}
+                    onClick={() => togglePreview(key)}
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+            )}
+        </Tooltip>
+    );
+}, { noop: true });
+
+function AttachmentPreview({ url, filename }: { url: string; filename: string }) {
+    const isOpen = useIsOpen(previewKey(url));
+    if (!isOpen && hasToggle(filename)) return null;
+    return <FilePreview url={url} asHtml={isHtml(filename)} />;
+}
 
 function HtmlFrame({ html }: { html: string }) {
     const [height, setHeight] = React.useState(MAX_HTML_HEIGHT);
@@ -75,7 +127,8 @@ function HtmlFrame({ html }: { html: string }) {
                 });
                 const root = doc.documentElement;
                 root.style.scrollbarWidth = "thin";
-                root.style.scrollbarColor = "rgb(128 128 128 / 60%) transparent";
+                const thumb = getComputedStyle(e.currentTarget).getPropertyValue("--scrollbar-thin-thumb");
+                root.style.scrollbarColor = `${thumb} transparent`;
                 const background = [root, doc.body]
                     .map(el => getComputedStyle(el).backgroundColor)
                     .find(color => color !== "rgba(0, 0, 0, 0)");
@@ -110,23 +163,36 @@ function FilePreview({ url, asHtml }: { url: string; asHtml: boolean }) {
 
 export default definePlugin({
     name: "MarkdownPreview",
-    description: "Renders .md, .mdx and .html file attachments as inline previews",
+    description: "Renders .md, .mdx and .html file attachments inline, from a toggle on the attachment",
     authors: [{ name: "isneru", id: 0n }],
     dependencies: ["MessageAccessoriesAPI"],
+
+    patches: [
+        {
+            find: "plaintext-preview-overflow-menu",
+            replacement: {
+                match: /(?=\(0,\i\.jsx\)\(\i,\{language:\i,setLanguage:\i,align:"top"\}\))/,
+                replace: "$self.renderToggle(arguments[0]),"
+            }
+        }
+    ],
+
+    renderToggle({ url, fileName, fileSize }: { url: string; fileName: string; fileSize: number }) {
+        return hasToggle(fileName) && canPreview(fileName, fileSize) ? <PreviewToggle url={url} /> : null;
+    },
 
     start() {
         enableStyle(style);
         addMessageAccessory("MarkdownPreview", props => {
-            const attachments = (props.message.attachments as any[]).filter(
-                a => isHtml(a.filename)
-                    ? a.size <= MAX_HTML_SIZE
-                    : (a.filename.endsWith(".md") || a.filename.endsWith(".mdx")) && a.size <= MAX_SIZE
-            );
+            const { message } = props;
+            const attachments = [message, ...(message.messageSnapshots ?? []).map(s => s.message)]
+                .flatMap(m => (m.attachments ?? []) as any[])
+                .filter(a => canPreview(a.filename, a.size));
             if (!attachments.length) return null;
             return (
                 <>
                     {attachments.map(a => (
-                        <FilePreview key={a.id} url={a.url} asHtml={isHtml(a.filename)} />
+                        <AttachmentPreview key={a.id} url={a.url} filename={a.filename} />
                     ))}
                 </>
             );

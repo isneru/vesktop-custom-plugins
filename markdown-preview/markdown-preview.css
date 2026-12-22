@@ -1,3 +1,17 @@
+.md-preview-toggle {
+    display: flex;
+    flex-shrink: 0;
+    margin-inline-end: var(--space-16);
+    padding: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.md-preview-toggle[aria-pressed="true"] {
+    color: var(--brand-experiment);
+}
+
 .md-preview-container {
     background: var(--background-surface-high);
     border: 1px solid var(--background-modifier-accent);
