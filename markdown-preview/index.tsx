@@ -74,6 +74,12 @@ function HtmlFrame({ html }: { html: string }) {
                     else a.setAttribute("target", "_blank");
                 });
                 const root = doc.documentElement;
+                root.style.scrollbarWidth = "thin";
+                root.style.scrollbarColor = "rgb(128 128 128 / 60%) transparent";
+                const background = [root, doc.body]
+                    .map(el => getComputedStyle(el).backgroundColor)
+                    .find(color => color !== "rgba(0, 0, 0, 0)");
+                if (background) e.currentTarget.style.background = background;
                 if (root.scrollHeight <= MAX_HTML_HEIGHT)
                     setHeight(Math.ceil(root.getBoundingClientRect().height) || MAX_HTML_HEIGHT);
             }}
