@@ -112,6 +112,15 @@
     max-width: 100%;
 }
 
+.md-preview-html {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    border: none;
+    background: #fff;
+    color-scheme: light;
+}
+
 .md-preview-loading,
 .md-preview-error {
     color: var(--text-muted);
