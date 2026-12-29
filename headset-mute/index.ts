@@ -1,21 +1,17 @@
 import definePlugin, { PluginNative } from "@utils/types";
 import { findByPropsLazy } from "@webpack";
-import { MediaEngineStore } from "@webpack/common";
 
 const Native = VencordNative.pluginHelpers.HeadsetMute as PluginNative<typeof import("./native")>;
 
-// Discord's audio action creators: the same toggleSelfMute its mute button and
-// Ctrl+Shift+M call, so the change syncs to the call and plays the usual sound.
+// setSelfMute rather than a toggle guarded by isSelfMute(): that getter also reports true
+// until the audio engine starts, on the first call of a session, so a mute was skipped then.
 const AudioActions = findByPropsLazy("toggleSelfMute", "setSelfMute");
 
 let generation = 0;
 
 function apply(muted: boolean | null) {
     if (muted == null) return;
-    // Toggling mute while deafened also undeafens, which a headset press should not do.
-    if (MediaEngineStore.isSelfDeaf()) return;
-    if (MediaEngineStore.isSelfMute() === muted) return;
-    AudioActions.toggleSelfMute({ location: "HeadsetMute" });
+    AudioActions.setSelfMute("default", muted);
 }
 
 async function follow(id: number) {
